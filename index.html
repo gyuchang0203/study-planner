@@ -76,8 +76,10 @@ a { color: var(--primary); }
 @media (min-width: 900px) { .topbar { margin: 0 -24px; padding: 16px 24px 14px; } }
 .topbar-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .brand { min-width: 0; }
+.brand-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.02em; }
 .brand .sub { color: var(--ink-soft); font-size: 0.8rem; margin-top: 2px; }
+.help-launch { min-height: 44px; padding: 8px 12px; font-size: 0.82rem; flex: 0 0 auto; }
 .countdown-card { flex: 1; min-width: 0; max-width: 420px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow-sm); }
 .countdown-card .k { font-size: 0.72rem; color: var(--ink-soft); }
 .countdown-card .v { font-size: 0.95rem; font-weight: 650; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -225,17 +227,25 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
 .pomo .meta { flex: 1; min-width: 120px; font-size: 0.8rem; color: var(--ink-soft); }
 
 /* Bottom dock */
-.bottom-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding: 8px 10px var(--safe-b); background: rgba(255, 254, 251, 0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+.bottom-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; padding: 8px 10px var(--safe-b); background: rgba(255, 254, 251, 0.94); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
 .bottom-dock .btn { width: 100%; padding: 8px 6px; font-size: 0.8rem; flex-direction: column; gap: 1px; min-height: 52px; border: none; background: transparent; box-shadow: none; }
 .bottom-dock .btn .ic { font-size: 1.05rem; }
 
 /* Overlay / toast */
 .overlay { position: fixed; inset: 0; z-index: 80; background: rgba(20, 32, 28, 0.45); display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
 @media (min-width: 700px) { .overlay { align-items: center; } }
-.dialog { width: min(560px, 100%); max-height: min(86dvh, 760px); overflow: auto; background: var(--paper); border-radius: 20px 20px 16px 16px; padding: 18px 16px calc(16px + var(--safe-b)); box-shadow: var(--shadow); }
+.dialog { width: min(560px, 100%); max-height: min(86dvh, 760px); overflow: hidden; display: flex; flex-direction: column; background: var(--paper); border-radius: 20px 20px 16px 16px; padding: 18px 16px calc(16px + var(--safe-b)); box-shadow: var(--shadow); }
 @media (min-width: 700px) { .dialog { border-radius: 20px; padding: 22px; } }
-.dialog h3 { font-size: 1.08rem; margin-bottom: 10px; }
-.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dialog h3 { font-size: 1.08rem; margin-bottom: 10px; flex: 0 0 auto; }
+.dialog-body { overflow: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto; min-height: 0; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; flex: 0 0 auto; }
+.help-doc h4 { font-size: 0.95rem; font-weight: 700; margin: 14px 0 6px; }
+.help-doc h4:first-child { margin-top: 0; }
+.help-doc p, .help-doc li { font-size: 0.88rem; }
+.help-doc ul { list-style: disc; padding-left: 1.25em; margin: 0 0 4px; }
+.help-doc li { margin: 0.28em 0; }
+.help-doc kbd, .help-doc code { font-family: var(--mono); font-size: 0.82em; }
+.help-opt { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .toast { position: fixed; left: 50%; bottom: calc(var(--bar-h) + 12px); transform: translateX(-50%) translateY(16px); z-index: 90; background: #1C2B24; color: #F4FBF7; padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; opacity: 0; pointer-events: none; transition: 0.25s ease; max-width: calc(100% - 24px); text-align: center; }
 @media (min-width: 900px) { .toast { bottom: 28px; } }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -259,7 +269,10 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     <header class="topbar">
       <div class="topbar-row">
         <div class="brand">
-          <h1>学习规划 · 雨畅</h1>
+          <div class="brand-top">
+            <h1>学习规划 · 雨畅</h1>
+            <button type="button" class="btn sm help-launch" data-act="open-help">使用说明</button>
+          </div>
           <div class="sub" id="header-date">—</div>
         </div>
         <div class="countdown-card" id="countdown-card">
@@ -433,25 +446,19 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
           <input type="file" id="import-file" class="hidden" accept="application/json,.json">
         </div>
         <div class="card">
-          <div class="card-h"><h2>使用说明</h2></div>
-          <details class="help" open>
-            <summary>在 iPhone 上打开 / 添加到主屏幕</summary>
-            <p class="hint" style="margin:8px 0 4px">用 Safari 打开本页面。若文件保存在「文件」App，可直接点开离线使用。若希望全屏并出现主屏幕图标：在 Safari 点底部分享按钮，选择「添加到主屏幕」。本地 file:// 页面的主屏幕支持较有限，放到可 https 访问的位置后再添加体验更好。电脑浏览器可直接双击打开本 HTML 文件。</p>
-          </details>
-          <details class="help" style="margin-top:8px">
-            <summary>导入日历（.ics）注意</summary>
-            <p class="hint" style="margin:8px 0 4px">导出后用「文件」或分享到「日历」导入。事件已按 Asia/Shanghai（北京时间，无夏令时）写入，不会把本地时间误标成 UTC。系统日历时区请设为北京时间。每条事件附带提前 10 分钟提醒。可勾选「仅导出未完成任务」。</p>
-          </details>
-          <details class="help" style="margin-top:8px">
-            <summary>Bark 怎么填</summary>
-            <p class="hint" style="margin:8px 0 4px">在 iPhone 安装 Bark，打开后复制 Key 粘贴到上方。官方推送将 Server 留空即可（默认 https://api.day.app）。若使用自建服务器，填写自建根地址，例如 https://your-bark.example.com。点「测试推送」确认能收到。推送失败不会影响页面使用。Bark 与页内提醒仅在本页保持打开时自动触发；准时响铃请配合日历导入。</p>
-          </details>
+          <div class="card-h">
+            <h2>使用说明</h2>
+            <button type="button" class="btn sm primary" data-act="open-help">打开说明书</button>
+          </div>
+          <p class="hint">说明书会以弹窗打开。首次进入会自动弹出，之后可点页面上方或底部的「使用说明」随时再看。</p>
+          <label class="checkline"><input type="checkbox" id="set-help-every"> 每次打开应用时自动显示说明书</label>
         </div>
       </section>
     </div>
   </div>
 
   <nav class="bottom-dock" aria-label="快捷操作">
+    <button type="button" class="btn" data-act="open-help"><span class="ic">?</span>使用说明</button>
     <button type="button" class="btn" data-act="checkin"><span class="ic">✓</span>一键打卡</button>
     <button type="button" class="btn" data-act="copy-ai"><span class="ic">✦</span>AI 助教指令</button>
     <button type="button" class="btn" data-act="export-ics-today"><span class="ic">📅</span>导出日历</button>
@@ -459,6 +466,47 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
 
   <div class="toast" id="toast" role="status"></div>
   <div id="overlay-root"></div>
+  <template id="help-doc-tpl">
+    <div class="help-doc">
+      <h4>每天怎么用</h4>
+      <ul>
+        <li>先看最上方的倒计时，确认下一场学习什么时候开始。</li>
+        <li>到点后点任务左边的 ✓，或点「一键打卡」。一键打卡会勾掉当前选中、正在进行，或下一场还没完成的任务，并记上今日打卡。</li>
+        <li>想让手机准时响铃：到「设置」导出今日或本周日历，用「文件」或分享导入「日历」。系统时区保持北京时间，每条会提前 10 分钟提醒。</li>
+      </ul>
+      <h4>五个分区</h4>
+      <ul>
+        <li>「今日」：当天日程、模式切换和番茄钟。</li>
+        <li>「复盘与池」：错题卡点、英语精读、待排任务，以及 CAD / 3D 等加餐。</li>
+        <li>「作品集」：勾选三件套的子步骤，完成百分比会自动计算。</li>
+        <li>「统计」：各模块累计学习时长和本周打卡。</li>
+        <li>「设置」：日历导出、网页通知、Bark 推送和数据备份。</li>
+      </ul>
+      <p>青绿是核心主线（数据分析、英语、作品集），暖琥珀色是跨界拓展。加餐不要挤占英语和数据分析。</p>
+      <h4>今日日程</h4>
+      <ul>
+        <li>模式 A 是有课日（约 3 小时），模式 B 是无课弹性日（带拓展时段），模式 C 是周末攻坚日。带「今日推荐」的是按周几给的建议。周末默认 C，工作日默认 A，没课可切到 B。</li>
+        <li>切换模式时可选：取消、全部覆盖，或「保留已完成并替换其余」。</li>
+        <li>点任务标题是选中，给番茄钟和「复制 AI 助教指令」用。</li>
+        <li>右边按钮：↑ 上移、↓ 下移（会交换时段）、↪ 顺延到后面空闲、📥 移入待排池、✎ 编辑或删除。</li>
+        <li>「添加任务」可手写一条；「批量导入」每行一条，例如 19:00-20:00 练习3道SQL窗口函数题；「大任务切片」按 45–60 分钟拆开填入空闲，放不下的进入待排池；「预排本周空白日」只给还没安排的日子填推荐模板，不会覆盖已有日程。</li>
+      </ul>
+      <h4>复盘、英语和作品集</h4>
+      <ul>
+        <li>在「复盘与池」点「记一条卡点」，可打标签并勾选「需回炉」。复习时段会自动抽出 1～2 条，点「已掌握」即可移出。</li>
+        <li>英语精读写下生词 / 熟词僻义、长难句拆解和一句话总结后，点「保存今日精读打卡」。</li>
+        <li>跨界任务点「加入今日」，会排进当天空闲时段。</li>
+        <li>作品集三张卡片里直接勾选子步骤即可。</li>
+      </ul>
+      <h4>提醒、主屏幕和备份</h4>
+      <ul>
+        <li>添加到主屏幕：用 Safari 打开本页，点分享 →「添加到主屏幕」。请用网页地址打开，不要只用本地文件，主屏幕体验会更好。</li>
+        <li>页内倒计时、提示音、网页通知和 Bark 只在本页保持打开时有效。iPhone 把网页挂到后台后可能不准时，所以准时提醒更建议同时导入日历。</li>
+        <li>Bark：在「设置」粘贴 Key，Server 可留空（默认官方服务），先点「测试推送」。</li>
+        <li>数据只存在当前这个网址的浏览器里。换手机或清理网站数据前，请到「设置」导出 JSON 备份。</li>
+      </ul>
+    </div>
+  </template>
   <script>
 (function (root) {
   "use strict";
@@ -1031,7 +1079,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         pomoMinutes: 25,
         pomoMode: "default",
         dayStart: "08:00",
-        dayEnd: "22:30"
+        dayEnd: "22:30",
+        helpSeen: false,
+        showHelpEveryTime: false
       },
       selectedTaskId: null,
       todayDate: isoDate,
@@ -1431,6 +1481,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
           }
         });
         root.appendChild(wrap);
+        if (opts.onReady) {
+          try { opts.onReady(dialog); } catch (e) {}
+        }
         var first = dialog.querySelector("input, textarea, select, button");
         if (first) try { first.focus(); } catch (e) {}
       });
@@ -1723,6 +1776,8 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
 
     function renderSettings() {
       $("#set-export-incomplete").checked = !!state.settings.exportIncompleteOnly;
+      var helpEvery = $("#set-help-every");
+      if (helpEvery) helpEvery.checked = !!state.settings.showHelpEveryTime;
       $("#bark-server").value = state.settings.barkServer || "";
       $("#bark-key").value = state.settings.barkKey || "";
       $("#pomo-mins").value = state.settings.pomoMinutes || 25;
@@ -2246,6 +2301,8 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
 
     function persistSettingsFromForm() {
       state.settings.exportIncompleteOnly = !!$("#set-export-incomplete").checked;
+      var helpEvery = $("#set-help-every");
+      if (helpEvery) state.settings.showHelpEveryTime = !!helpEvery.checked;
       state.settings.barkServer = $("#bark-server").value.replace(/^\s+|\s+$/g, "");
       state.settings.barkKey = $("#bark-key").value.replace(/^\s+|\s+$/g, "");
       var mins = +$("#pomo-mins").value;
@@ -2420,6 +2477,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         case "slice-task": sliceDialog(); break;
         case "fill-week": fillWeek(); break;
         case "copy-ai": copyAi(); break;
+        case "open-help": openHelp(); break;
         case "checkin": checkin(); break;
         case "export-ics-today": exportICS("today"); break;
         case "export-ics-week": exportICS("week"); break;
@@ -2475,13 +2533,51 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       }
     }
 
+    function helpHtml() {
+      var tpl = document.getElementById("help-doc-tpl");
+      return tpl ? tpl.innerHTML : "";
+    }
+
+    function openHelp() {
+      var already = document.querySelector(".overlay");
+      if (already && already.querySelector(".help-doc")) return Promise.resolve();
+      return openDialog({
+        title: "使用说明",
+        html: helpHtml() + '<label class="checkline help-opt"><input type="checkbox" id="f-help-every"' +
+          (state.settings.showHelpEveryTime ? " checked" : "") + "> 每次打开应用时自动显示说明书</label>",
+        collect: function (dlg) {
+          return { every: !!(dlg.querySelector("#f-help-every") && dlg.querySelector("#f-help-every").checked) };
+        },
+        onReady: function (dialog) {
+          var box = dialog.querySelector("#f-help-every");
+          if (!box) return;
+          box.addEventListener("change", function () {
+            state.settings.showHelpEveryTime = !!box.checked;
+            state.settings.helpSeen = true;
+            save();
+            renderSettings();
+          });
+        },
+        actions: [{ id: "ok", label: "知道了", primary: true }]
+      }).then(function (res) {
+        if (res && res.values) state.settings.showHelpEveryTime = !!res.values.every;
+        state.settings.helpSeen = true;
+        save();
+        renderSettings();
+      });
+    }
+
+    function maybeShowHelp() {
+      if (!state.settings.helpSeen || state.settings.showHelpEveryTime) openHelp();
+    }
+
     function boot() {
       load();
       renderAll();
       resetPomo();
       document.addEventListener("click", onClick);
       document.addEventListener("change", function (e) {
-        if (e.target && (e.target.id === "set-export-incomplete" || e.target.id === "bark-server" || e.target.id === "bark-key" || e.target.id === "pomo-mins" || e.target.id === "pomo-mode")) {
+        if (e.target && (e.target.id === "set-export-incomplete" || e.target.id === "set-help-every" || e.target.id === "bark-server" || e.target.id === "bark-key" || e.target.id === "pomo-mins" || e.target.id === "pomo-mode")) {
           persistSettingsFromForm();
           if (e.target.id === "pomo-mins" || e.target.id === "pomo-mode") {
             if (!pomo.running) resetPomo();
@@ -2502,6 +2598,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       });
       document.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
       document.addEventListener("click", unlockAudio, { once: true });
+      setTimeout(function () {
+        try { maybeShowHelp(); } catch (err) {}
+      }, 350);
       tickTimer = setInterval(function () {
         try {
           var d = today();
