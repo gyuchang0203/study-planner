@@ -139,6 +139,7 @@ a { color: var(--primary); }
 .btn.warn { background: var(--cad-soft); border-color: #E4D2A8; color: #7A5418; }
 .btn.danger { color: var(--danger); border-color: #E8C4C4; background: #FBECEC; }
 .btn.sm { min-height: 36px; padding: 4px 10px; font-size: 0.8rem; border-radius: 10px; }
+.btn:disabled, .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .icon-btn { width: 44px; height: 44px; padding: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; }
 .icon-btn.sm { width: 36px; height: 36px; min-height: 36px; }
 
@@ -171,6 +172,9 @@ a { color: var(--primary); }
 .tag.stats { background: #EDEAF5; color: var(--stats); }
 .tag.portfolio { background: var(--primary-soft); color: var(--primary); }
 .tag.general { background: var(--bg-tint); color: var(--ink-soft); }
+.tag.energy-high { background: #E8F3EC; color: #2A6B45; }
+.tag.energy-low { background: #F3F0E6; color: #7A6840; }
+.tag.x-cad { background: var(--cad-soft); color: #8A5A14; }
 .task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .task-actions .icon-btn { width: 40px; height: 40px; }
 .empty { text-align: center; color: var(--ink-soft); padding: 22px 8px; font-size: 0.9rem; }
@@ -187,6 +191,22 @@ a { color: var(--primary); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .legend .core { background: var(--primary); }
 .legend .cross { background: var(--cad); }
+
+/* Focus card + energy filter + balance note */
+.focus-card { border-color: #C9E4D6; background: linear-gradient(180deg, #F4FBF7, #FFFEFB); box-shadow: var(--shadow-sm); }
+.focus-card.live { border-color: var(--primary); }
+.focus-card.soon { border-color: #F0D9B5; background: linear-gradient(180deg, #FFF9F0, #FFFEFB); }
+.focus-card.done { border-color: var(--line); background: var(--paper); }
+.focus-card .focus-title { font-size: 1.08rem; font-weight: 750; line-height: 1.4; margin: 0 0 4px; }
+.focus-card .focus-sub { font-size: 0.84rem; color: var(--ink-soft); margin-bottom: 12px; }
+.focus-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (min-width: 700px) { .focus-actions { grid-template-columns: repeat(4, 1fr); } }
+.focus-actions .btn { width: 100%; }
+.balance-note { background: #FFF8EE; border: 1px solid #E8D5A8; color: #6B5424; border-radius: 12px; padding: 10px 12px; font-size: 0.82rem; margin: 0 0 12px; line-height: 1.5; }
+.energy-bar { align-items: center; margin-bottom: 10px; }
+.energy-bar .hint { margin-right: 4px; }
+.seg button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.task.energy-hidden { display: none; }
 
 /* Forms */
 .field { margin-bottom: 10px; }
@@ -313,6 +333,20 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
 
     <div class="dash">
       <section class="panel active" id="panel-today" data-panel="today">
+        <div class="card focus-card" id="focus-card">
+          <div class="card-h">
+            <h2 id="focus-k">当前 / 下一个任务</h2>
+            <span class="hint" id="focus-meta">聚焦卡</span>
+          </div>
+          <div class="focus-title" id="focus-title">正在准备…</div>
+          <div class="focus-sub" id="focus-sub"></div>
+          <div class="focus-actions">
+            <button type="button" class="btn sm primary" data-act="focus-pomo" id="focus-pomo">开始番茄钟</button>
+            <button type="button" class="btn sm" data-act="focus-done" id="focus-done">标记完成</button>
+            <button type="button" class="btn sm" data-act="focus-defer" id="focus-defer">顺延至下一个空闲时段</button>
+            <button type="button" class="btn sm" data-act="focus-ai" id="focus-ai">复制本日 AI 助教提示词</button>
+          </div>
+        </div>
         <div class="card">
           <div class="card-h">
             <h2>今日日程</h2>
@@ -322,6 +356,15 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
           <div class="legend">
             <span><i class="core"></i>核心主线（数据 / 英语 / 作品集）</span>
             <span><i class="cross"></i>跨界拓展（请避免挤占主线精力）</span>
+          </div>
+          <div id="balance-note"></div>
+          <div class="toolbar energy-bar">
+            <span class="hint">按当天精力挑选</span>
+            <div class="seg" id="energy-filter" role="group" aria-label="精力档位筛选">
+              <button type="button" class="btn sm active" data-act="filter-energy" data-energy="all">全部</button>
+              <button type="button" class="btn sm" data-act="filter-energy" data-energy="high">高精力</button>
+              <button type="button" class="btn sm" data-act="filter-energy" data-energy="low">低精力</button>
+            </div>
           </div>
           <div class="toolbar">
             <button type="button" class="btn sm" data-act="add-task">添加任务</button>
@@ -470,13 +513,13 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     <div class="help-doc">
       <h4>每天怎么用</h4>
       <ul>
-        <li>先看最上方的倒计时，确认下一场学习什么时候开始。</li>
-        <li>到点后点任务左边的 ✓，或点「一键打卡」。一键打卡会勾掉当前选中、正在进行，或下一场还没完成的任务，并记上今日打卡。</li>
-        <li>想让手机准时响铃：到「设置」导出今日或本周日历，用「文件」或分享导入「日历」。系统时区保持北京时间，每条会提前 10 分钟提醒。</li>
+        <li>先看今日页最上方的「当前 / 下一个任务」聚焦卡，确认现在该学什么。可直接「开始番茄钟」「标记完成」「顺延至下一个空闲时段」，或「复制本日 AI 助教提示词」。</li>
+        <li>顶栏倒计时也会显示下一场还剩多久。到点后点任务左边的 ✓，或点「一键打卡」。一键打卡会勾掉当前选中、正在进行，或下一场还没完成的任务，并记上今日打卡。</li>
+        <li>想让手机准时响铃：到「设置」导出今日或本周日历，用「文件」或分享导入「日历」。系统时区保持北京时间（Asia/Shanghai，无夏令时），每条会提前 10 分钟提醒。可勾选「仅导出未完成任务」。</li>
       </ul>
       <h4>五个分区</h4>
       <ul>
-        <li>「今日」：当天日程、模式切换和番茄钟。</li>
+        <li>「今日」：聚焦卡、当天日程、模式切换、精力筛选和番茄钟。</li>
         <li>「复盘与池」：错题卡点、英语精读、待排任务，以及 CAD / 3D 等加餐。</li>
         <li>「作品集」：勾选三件套的子步骤，完成百分比会自动计算。</li>
         <li>「统计」：各模块累计学习时长和本周打卡。</li>
@@ -487,16 +530,18 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       <ul>
         <li>模式 A 是有课日（约 3 小时），模式 B 是无课弹性日（带拓展时段），模式 C 是周末攻坚日。带「今日推荐」的是按周几给的建议。周末默认 C，工作日默认 A，没课可切到 B。</li>
         <li>切换模式时可选：取消、全部覆盖，或「保留已完成并替换其余」。</li>
-        <li>点任务标题是选中，给番茄钟和「复制 AI 助教指令」用。</li>
+        <li>点任务标题是选中，给番茄钟和「复制 AI 助教指令」用。聚焦卡上的「复制本日 AI 助教提示词」会带上今日日程摘要，并按当前 / 下一任务所属模块生成练习或推进建议。</li>
         <li>右边按钮：↑ 上移、↓ 下移（会交换时段）、↪ 顺延到后面空闲、📥 移入待排池、✎ 编辑或删除。</li>
+        <li>添加、修改、批量导入或顺延任务时，会校验结束时间晚于开始时间。若与其他任务时间重叠，会弹出提示，可选「自动顺延到当天空闲空档」或「移入待排池」。</li>
+        <li>每条任务可标注「高精力 / 低精力」，用「按当天精力挑选」筛选。数据分析攻坚默认高精力，英语词汇、复盘和跨界加餐默认低精力，可随时改。</li>
         <li>「添加任务」可手写一条；「批量导入」每行一条，例如 19:00-20:00 练习3道SQL窗口函数题；「大任务切片」按 45–60 分钟拆开填入空闲，放不下的进入待排池；「预排本周空白日」只给还没安排的日子填推荐模板，不会覆盖已有日程。</li>
       </ul>
       <h4>复盘、英语和作品集</h4>
       <ul>
-        <li>在「复盘与池」点「记一条卡点」，可打标签并勾选「需回炉」。复习时段会自动抽出 1～2 条，点「已掌握」即可移出。</li>
+        <li>在「复盘与池」点「记一条卡点」，可打标签（MySQL / Pandas / BI / 统计 / 英语 / 作品集 / CAD与3D / 其他）并勾选「需回炉」。复习时段会自动抽出 1～2 条尚未掌握的记录，点「已掌握」即可移出。</li>
         <li>英语精读写下生词 / 熟词僻义、长难句拆解和一句话总结后，点「保存今日精读打卡」。</li>
-        <li>跨界任务点「加入今日」，会排进当天空闲时段。</li>
-        <li>作品集三张卡片里直接勾选子步骤即可。</li>
+        <li>跨界拓展池预置了 CAD、3D 建模入门任务，也可新增任意兴趣条目，并标注「CAD/3D」或「其他拓展」。点「加入今日」会排进当天空闲时段。有课日或主线尚未完成时，会给出温和提醒，避免加餐挤占数据分析与英语。</li>
+        <li>作品集三张卡片里直接勾选子步骤即可，完成度会自动计算。第三件还包含投递准备。</li>
       </ul>
       <h4>提醒、主屏幕和备份</h4>
       <ul>
@@ -523,7 +568,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     { id: "cad", label: "CAD与3D建模" },
     { id: "general", label: "综合" }
   ];
-  var REVIEW_TAGS = ["MySQL", "Pandas", "BI", "统计", "英语", "跨界拓展"];
+  var REVIEW_TAGS = ["MySQL", "Pandas", "BI", "统计", "英语", "作品集", "CAD与3D", "其他"];
+  var CROSSOVER_TAGS = ["CAD/3D", "其他拓展"];
+  var ENERGY_LABEL = { high: "高精力", low: "低精力" };
   var WEEKDAY_CN = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   var MODE_META = {
     A: { name: "模式 A", short: "有课日", desc: "约 3 小时主线" },
@@ -665,6 +712,96 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     if (module === "cad" || /跨界|cad|3d|建模/.test(String(title || "").toLowerCase())) return "crossover";
     if (/休息放松/.test(String(title || ""))) return "crossover";
     return "core";
+  }
+
+  function inferEnergy(spec) {
+    spec = spec || {};
+    var module = spec.module || detectModule(spec.title);
+    var kind = spec.kind || detectKind(spec.title, module);
+    var title = String(spec.title || "");
+    if (spec.energy === "high" || spec.energy === "low") return spec.energy;
+    if (kind === "crossover" || module === "cad") return "low";
+    if (module === "english" || module === "general") return "low";
+    if (/复盘|卡点|回炉|听力/.test(title)) return "low";
+    return "high";
+  }
+
+  function normalizeEnergy(value, spec) {
+    var v = String(value || "").trim();
+    if (v === "high" || v === "高精力") return "high";
+    if (v === "low" || v === "低精力") return "low";
+    return inferEnergy(spec || {});
+  }
+
+  function energyLabel(value) {
+    return ENERGY_LABEL[value] || ENERGY_LABEL.high;
+  }
+
+  function validateTimeRange(start, end) {
+    var a = timeToMinutes(start);
+    var b = timeToMinutes(end);
+    if (isNaN(a) || isNaN(b)) return { ok: false, error: "时间格式无效，请使用 HH:MM" };
+    if (b <= a) return { ok: false, error: "结束时间需晚于开始时间" };
+    return { ok: true, startMin: a, endMin: b, duration: b - a };
+  }
+
+  function overlappingTasks(candidate, tasks, excludeId) {
+    var v = validateTimeRange(candidate && candidate.start, candidate && candidate.end);
+    if (!v.ok) return [];
+    return (tasks || []).filter(function (t) {
+      if (!t || (excludeId && t.id === excludeId)) return false;
+      if (t.start == null || t.end == null) return false;
+      var a = timeToMinutes(t.start);
+      var b = timeToMinutes(t.end);
+      if (isNaN(a) || isNaN(b) || b <= a) return false;
+      return overlaps(v.startMin, v.endMin, a, b);
+    });
+  }
+
+  function suggestFreeSlot(tasks, duration, opts) {
+    opts = opts || {};
+    duration = Math.max(1, Math.round(Number(duration) || 0));
+    var dayStart = opts.dayStart || "08:00";
+    var dayEnd = opts.dayEnd || "22:30";
+    var tries = [];
+    if (opts.preferMin != null && !isNaN(opts.preferMin)) tries.push(opts.preferMin);
+    if (opts.nowMin != null && !isNaN(opts.nowMin)) tries.push(opts.nowMin);
+    tries.push(timeToMinutes(dayStart));
+    var seen = {};
+    for (var i = 0; i < tries.length; i++) {
+      var key = String(tries[i]);
+      if (seen[key]) continue;
+      seen[key] = true;
+      var slot = nextFreeSlotAfter(tasks, tries[i], duration, dayStart, dayEnd);
+      if (slot) return slot;
+    }
+    return null;
+  }
+
+  function migrateReviewTag(tag) {
+    var raw = String(tag || "").trim();
+    var map = {
+      "跨界拓展": "CAD与3D",
+      "CAD/3D": "CAD与3D",
+      "CAD": "CAD与3D",
+      "3D": "CAD与3D",
+      "其他拓展": "其他"
+    };
+    if (REVIEW_TAGS.indexOf(raw) !== -1) return raw;
+    if (map[raw]) return map[raw];
+    return raw ? "其他" : "其他";
+  }
+
+  function normalizeCrossoverTag(tag, title) {
+    var raw = String(tag || "").trim();
+    if (raw === "CAD/3D" || raw === "其他拓展") return raw;
+    if (raw === "CAD与3D" || raw === "CAD" || raw === "3D") return "CAD/3D";
+    if (/cad|3d|建模|草图/i.test(String(title || "") + raw)) return "CAD/3D";
+    return "其他拓展";
+  }
+
+  function moduleForCrossoverTag(tag, title) {
+    return normalizeCrossoverTag(tag, title) === "CAD/3D" ? "cad" : (detectModule(title) === "cad" ? "cad" : "general");
   }
 
   function moduleLabel(id) {
@@ -852,14 +989,17 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
   }
 
   function makeTask(spec) {
+    spec = spec || {};
     var module = spec.module || detectModule(spec.title);
+    var kind = spec.kind || detectKind(spec.title, module);
     return {
       id: spec.id || uid("t"),
       title: spec.title,
       start: spec.start,
       end: spec.end,
       module: module,
-      kind: spec.kind || detectKind(spec.title, module),
+      kind: kind,
+      energy: normalizeEnergy(spec.energy, { title: spec.title, module: module, kind: kind }),
       done: !!spec.done,
       notes: spec.notes || "",
       source: spec.source || "template",
@@ -868,41 +1008,61 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     };
   }
 
+  function normalizeTask(t) {
+    t = t || {};
+    return makeTask({
+      id: t.id,
+      title: t.title,
+      start: t.start,
+      end: t.end,
+      module: t.module,
+      kind: t.kind,
+      energy: t.energy,
+      done: t.done,
+      notes: t.notes,
+      source: t.source,
+      sliceOf: t.sliceOf,
+      duration: t.duration
+    });
+  }
+
   function buildTemplateTasks(mode, isoDate, opts) {
     opts = opts || {};
     var wd = shanghaiWeekday(isoDate);
     var list = [];
     if (mode === "A") {
-      list.push(makeTask({ start: "08:00", end: "08:30", title: "英语高频词汇 + 10分钟商业听力", module: "english", kind: "core" }));
+      list.push(makeTask({ start: "08:00", end: "08:30", title: "英语高频词汇 + 10分钟商业听力", module: "english", kind: "core", energy: "low" }));
       var a = daTrackForA(wd);
-      list.push(makeTask({ start: "16:00", end: "17:30", title: a.title, module: a.module, kind: "core" }));
-      list.push(makeTask({ start: "20:30", end: "21:05", title: "英语阅读精读与长难句拆解", module: "english", kind: "core" }));
-      list.push(makeTask({ start: "21:10", end: "21:35", title: "统计学 / Stata 复盘 或「需回炉」错题重做", module: "stats", kind: "core" }));
+      list.push(makeTask({ start: "16:00", end: "17:30", title: a.title, module: a.module, kind: "core", energy: "high" }));
+      list.push(makeTask({ start: "20:30", end: "21:05", title: "英语阅读精读与长难句拆解", module: "english", kind: "core", energy: "low" }));
+      list.push(makeTask({ start: "21:10", end: "21:35", title: "统计学 / Stata 复盘 或「需回炉」错题重做", module: "stats", kind: "core", energy: "low" }));
     } else if (mode === "B") {
-      list.push(makeTask({ start: "09:00", end: "09:40", title: "英语词汇 + 经济 / 商业短文精读", module: "english", kind: "core" }));
+      list.push(makeTask({ start: "09:00", end: "09:40", title: "英语词汇 + 经济 / 商业短文精读", module: "english", kind: "core", energy: "low" }));
       var bm = daTrackForBMorning(wd);
-      list.push(makeTask({ start: "10:00", end: "11:30", title: bm.title, module: bm.module, kind: "core" }));
+      list.push(makeTask({ start: "10:00", end: "11:30", title: bm.title, module: bm.module, kind: "core", energy: "high" }));
       var ba = daTrackForBAfternoon(wd);
-      list.push(makeTask({ start: "14:30", end: "15:45", title: ba.title, module: ba.module, kind: "core" }));
+      list.push(makeTask({ start: "14:30", end: "15:45", title: ba.title, module: ba.module, kind: "core", energy: "high" }));
       list.push(makeTask({
         start: "16:00",
         end: "17:30",
         title: opts.crossoverTitle || "跨界拓展：CAD 基础界面与二维草图练习",
         module: "cad",
-        kind: "crossover"
+        kind: "crossover",
+        energy: "low"
       }));
-      list.push(makeTask({ start: "20:00", end: "20:30", title: "当日卡点记录与明日微调", module: "general", kind: "core" }));
+      list.push(makeTask({ start: "20:00", end: "20:30", title: "当日卡点记录与明日微调", module: "general", kind: "core", energy: "low" }));
     } else {
-      list.push(makeTask({ start: "09:30", end: "10:15", title: "英语词汇复习 + 整套阅读 / 听力训练", module: "english", kind: "core" }));
+      list.push(makeTask({ start: "09:30", end: "10:15", title: "英语词汇复习 + 整套阅读 / 听力训练", module: "english", kind: "core", energy: "low" }));
       var cDa = daTrackForA(wd);
-      list.push(makeTask({ start: "10:30", end: "12:30", title: "数据分析专题攻坚与刷题复盘（" + cDa.title.replace("数据分析主线：", "") + "）", module: cDa.module, kind: "core" }));
-      list.push(makeTask({ start: "14:30", end: "16:30", title: "作品集项目推进与文档整理", module: "portfolio", kind: "core" }));
+      list.push(makeTask({ start: "10:30", end: "12:30", title: "数据分析专题攻坚与刷题复盘（" + cDa.title.replace("数据分析主线：", "") + "）", module: cDa.module, kind: "core", energy: "high" }));
+      list.push(makeTask({ start: "14:30", end: "16:30", title: "作品集项目推进与文档整理", module: "portfolio", kind: "core", energy: "high" }));
       list.push(makeTask({
         start: "17:00",
         end: "18:00",
         title: opts.crossoverTitle || "跨界拓展：3D 建模基础视图与简单几何体构建（或休息放松）",
         module: "cad",
-        kind: "crossover"
+        kind: "crossover",
+        energy: "low"
       }));
     }
     return list;
@@ -917,15 +1077,30 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     return String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
   }
 
+  function utf8ByteLength(s) {
+    s = String(s == null ? "" : s);
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s).length;
+    var bytes = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+        var d = s.charCodeAt(i + 1);
+        if (d >= 0xDC00 && d <= 0xDFFF) { bytes += 4; i++; continue; }
+      }
+      if (c <= 0x7F) bytes += 1;
+      else if (c <= 0x7FF) bytes += 2;
+      else bytes += 3;
+    }
+    return bytes;
+  }
+
   function icsFold(line) {
-    var encoder = new TextEncoder();
     var result = [];
     var current = "";
     var limit = 75;
     for (var i = 0; i < line.length; i++) {
       var trial = current + line.charAt(i);
-      var bytes = encoder.encode(trial).length;
-      if (bytes > limit) {
+      if (utf8ByteLength(trial) > limit) {
         result.push(current);
         current = " " + line.charAt(i);
         limit = 74;
@@ -998,9 +1173,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
 
   function defaultCrossoverPool() {
     return [
-      { id: "x_cad_sketch", title: "CAD 基础界面与二维草图练习", note: "熟悉界面、图层与基础二维绘图" },
-      { id: "x_3d_geo", title: "3D 建模 基础视图与简单几何体构建", note: "练习视图切换、挤出与布尔基础" },
-      { id: "x_ai_cad", title: "3D 建模/CAD 思路与 AI 辅助学习", note: "用 AI 拆解建模思路与练习路径" }
+      { id: "x_cad_sketch", title: "CAD 基础界面与二维草图练习", note: "熟悉界面、图层与基础二维绘图", tag: "CAD/3D", energy: "low" },
+      { id: "x_3d_geo", title: "3D 建模 基础视图与简单几何体构建", note: "练习视图切换、挤出与布尔基础", tag: "CAD/3D", energy: "low" },
+      { id: "x_ai_cad", title: "3D 建模/CAD 思路与 AI 辅助学习", note: "用 AI 拆解建模思路与练习路径", tag: "CAD/3D", energy: "low" }
     ];
   }
 
@@ -1032,14 +1207,15 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       },
       {
         id: "pf_emp",
-        title: "经济与消费实证分析报告完善",
-        desc: "用规范的实证流程体现专业基本功。",
+        title: "经济与消费实证分析报告完善（及投递准备）",
+        desc: "用规范的实证流程体现专业基本功，并整理实习投递材料。",
         steps: [
           { id: "s1", title: "确定研究问题、数据来源与变量设定", done: true },
           { id: "s2", title: "完成描述统计与关键可视化", done: false },
           { id: "s3", title: "Stata 回归、稳健性与多重共线性检查", done: false },
           { id: "s4", title: "撰写结果解释与商业 / 政策启示", done: false },
-          { id: "s5", title: "格式修订、参考文献与附录完善", done: false }
+          { id: "s5", title: "格式修订、参考文献与附录完善", done: false },
+          { id: "s6", title: "投递材料与实习面试讲述准备", done: false }
         ]
       }
     ];
@@ -1081,14 +1257,15 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         dayStart: "08:00",
         dayEnd: "22:30",
         helpSeen: false,
-        showHelpEveryTime: false
+        showHelpEveryTime: false,
+        energyFilter: "all"
       },
       selectedTaskId: null,
       todayDate: isoDate,
       modeByDate: (function () { var o = {}; o[isoDate] = mode; return o; })(),
       tasksByDate: (function () { var o = {}; o[isoDate] = buildTemplateTasks(mode, isoDate); return o; })(),
       pendingPool: [
-        { id: uid("p"), title: "整理一份「电商取数常用 SQL 模板」到笔记", module: "mysql", kind: "core", duration: 50, source: "sample" }
+        { id: uid("p"), title: "整理一份「电商取数常用 SQL 模板」到笔记", module: "mysql", kind: "core", energy: "high", duration: 50, source: "sample" }
       ],
       crossoverPool: defaultCrossoverPool(),
       reviewItems: defaultReviewItems(isoDate),
@@ -1161,18 +1338,89 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     return { ok: true };
   }
 
+  function normalizeCrossoverItem(item) {
+    item = item || {};
+    var tag = normalizeCrossoverTag(item.tag, item.title);
+    return {
+      id: item.id || uid("x"),
+      title: item.title || "未命名拓展",
+      note: item.note || "",
+      tag: tag,
+      energy: normalizeEnergy(item.energy, { title: item.title, module: moduleForCrossoverTag(tag, item.title), kind: "crossover" })
+    };
+  }
+
+  function normalizePendingItem(item) {
+    item = item || {};
+    var module = item.module || detectModule(item.title);
+    var kind = item.kind || detectKind(item.title, module);
+    return {
+      id: item.id || uid("p"),
+      title: item.title || "未命名任务",
+      module: module,
+      kind: kind,
+      energy: normalizeEnergy(item.energy, { title: item.title, module: module, kind: kind }),
+      duration: item.duration || 45,
+      source: item.source || "pending"
+    };
+  }
+
+  function normalizeReviewItem(item, today) {
+    item = item || {};
+    return {
+      id: item.id || uid("rv"),
+      title: item.title || "未命名卡点",
+      detail: item.detail || "",
+      tag: migrateReviewTag(item.tag),
+      needReview: item.needReview !== false,
+      mastered: !!item.mastered,
+      createdAt: item.createdAt || today
+    };
+  }
+
+  function ensurePortfolioPrep(portfolio) {
+    var list = (portfolio && portfolio.length) ? clone(portfolio) : defaultPortfolio();
+    list.forEach(function (pf) {
+      if (!pf || pf.id !== "pf_emp") return;
+      if (pf.title === "经济与消费实证分析报告完善") {
+        pf.title = "经济与消费实证分析报告完善（及投递准备）";
+      }
+      if (pf.desc && pf.desc.indexOf("投递") === -1) {
+        pf.desc = String(pf.desc || "") + (pf.desc ? " " : "") + "并整理实习投递材料。";
+      }
+      var steps = pf.steps || [];
+      var hasPrep = steps.some(function (s) { return s && /投递|面试讲述/.test(s.title || s.id || ""); });
+      if (!hasPrep) {
+        steps.push({ id: "s6", title: "投递材料与实习面试讲述准备", done: false });
+        pf.steps = steps;
+      }
+    });
+    return list;
+  }
+
   function normalizeImported(data, today) {
+    data = data || {};
     var base = sampleState(today);
     var out = Object.assign(base, clone(data));
     out.version = 1;
-    out.settings = Object.assign(base.settings, data.settings || {});
-    out.tasksByDate = data.tasksByDate || {};
+    out.settings = Object.assign({}, base.settings, data.settings || {});
+    if (out.settings.energyFilter !== "high" && out.settings.energyFilter !== "low") {
+      out.settings.energyFilter = "all";
+    }
+    var srcTasks = data.tasksByDate || {};
+    var tasksByDate = {};
+    Object.keys(srcTasks).forEach(function (d) {
+      tasksByDate[d] = (srcTasks[d] || []).map(function (t) { return normalizeTask(t); });
+    });
+    out.tasksByDate = tasksByDate;
     out.modeByDate = data.modeByDate || {};
-    out.pendingPool = data.pendingPool || [];
-    out.crossoverPool = data.crossoverPool || defaultCrossoverPool();
-    out.reviewItems = data.reviewItems || [];
+    out.pendingPool = (data.pendingPool || []).map(function (it) { return normalizePendingItem(it); });
+    out.crossoverPool = Array.isArray(data.crossoverPool)
+      ? data.crossoverPool.map(function (it) { return normalizeCrossoverItem(it); })
+      : defaultCrossoverPool();
+    out.reviewItems = (data.reviewItems || []).map(function (it) { return normalizeReviewItem(it, today); });
     out.englishLogs = data.englishLogs || [];
-    out.portfolio = data.portfolio || defaultPortfolio();
+    out.portfolio = ensurePortfolioPrep(data.portfolio || defaultPortfolio());
     out.statsDaily = data.statsDaily || {};
     out.firedAlerts = data.firedAlerts || {};
     return out;
@@ -1309,7 +1557,23 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
     applyTemplateKeepDone: applyTemplateKeepDone,
     buildAiPrompt: buildAiPrompt,
     normalizeBarkBase: normalizeBarkBase,
-    buildBarkUrl: buildBarkUrl
+    buildBarkUrl: buildBarkUrl,
+    inferEnergy: inferEnergy,
+    normalizeEnergy: normalizeEnergy,
+    energyLabel: energyLabel,
+    validateTimeRange: validateTimeRange,
+    overlappingTasks: overlappingTasks,
+    suggestFreeSlot: suggestFreeSlot,
+    migrateReviewTag: migrateReviewTag,
+    normalizeCrossoverTag: normalizeCrossoverTag,
+    normalizeTask: normalizeTask,
+    normalizeCrossoverItem: normalizeCrossoverItem,
+    ensurePortfolioPrep: ensurePortfolioPrep,
+    utf8ByteLength: utf8ByteLength,
+    formatIcsUtc: formatIcsUtc,
+    ENERGY_LABEL: ENERGY_LABEL,
+    CROSSOVER_TAGS: CROSSOVER_TAGS,
+    overlaps: overlaps
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -1594,6 +1858,114 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       return m ? (h + " 小时 " + m + " 分钟") : (h + " 小时");
     }
 
+    function currentOrNextFocusTask() {
+      var now = Date.now();
+      var d = today();
+      var tasks = todayTasks().slice().sort(function (a, b) {
+        return SP.shanghaiDateTimeMs(d, a.start) - SP.shanghaiDateTimeMs(d, b.start);
+      });
+      var current = null, next = null, overdue = null;
+      tasks.forEach(function (t) {
+        if (t.done) return;
+        var s = SP.shanghaiDateTimeMs(d, t.start);
+        var e = SP.shanghaiDateTimeMs(d, t.end);
+        if (now >= s && now < e) current = t;
+        else if (now < s && !next) next = t;
+        else if (now >= e && !overdue) overdue = t;
+      });
+      if (current) return { task: current, role: "current" };
+      if (next) return { task: next, role: "next" };
+      if (overdue) return { task: overdue, role: "overdue" };
+      return { task: null, role: tasks.length ? "done" : "empty" };
+    }
+
+    function setFocusButtonsEnabled(on) {
+      ["focus-pomo", "focus-done", "focus-defer", "focus-ai"].forEach(function (id) {
+        var b = $("#" + id);
+        if (b) b.disabled = !on;
+      });
+    }
+
+    function renderFocusCard() {
+      var card = $("#focus-card");
+      if (!card) return;
+      var k = $("#focus-k");
+      var meta = $("#focus-meta");
+      var title = $("#focus-title");
+      var sub = $("#focus-sub");
+      var info = currentOrNextFocusTask();
+      var task = info.task;
+      var now = Date.now();
+      var d = today();
+      card.classList.remove("live", "soon", "done");
+      if (info.role === "done") {
+        k.textContent = "今日主线";
+        meta.textContent = "聚焦卡";
+        title.textContent = "已全部完成，真棒！";
+        sub.textContent = "可以复盘错题、补一条英语精读，或轻松看一眼作品集进度。";
+        card.classList.add("done");
+        setFocusButtonsEnabled(false);
+        var aiBtn = $("#focus-ai");
+        if (aiBtn) aiBtn.disabled = false;
+        return;
+      }
+      if (info.role === "empty" || !task) {
+        k.textContent = "当前 / 下一个任务";
+        meta.textContent = "聚焦卡";
+        title.textContent = "还没有安排今天的日程";
+        sub.textContent = "先选择一种日程模式，或手动添加 / 批量导入任务。";
+        setFocusButtonsEnabled(false);
+        return;
+      }
+      var timeRange = (task.start || "") + " – " + (task.end || "");
+      var tags = SP.moduleLabel(task.module) + " · " + (task.kind === "crossover" ? "跨界拓展" : "核心主线") + " · " + SP.energyLabel(task.energy);
+      if (info.role === "current") {
+        var left = Math.max(0, Math.round((SP.shanghaiDateTimeMs(d, task.end) - now) / 60000));
+        k.textContent = "当前任务";
+        meta.textContent = timeRange + " · 还剩 " + formatRemain(left);
+        title.textContent = task.title;
+        sub.textContent = tags;
+        card.classList.add("live");
+      } else if (info.role === "next") {
+        var mins = Math.max(0, Math.round((SP.shanghaiDateTimeMs(d, task.start) - now) / 60000));
+        k.textContent = "下一个任务";
+        meta.textContent = timeRange + " · 还有 " + formatRemain(mins);
+        title.textContent = task.title;
+        sub.textContent = tags;
+        if (mins <= 15) card.classList.add("soon");
+      } else {
+        k.textContent = "已过点、待处理";
+        meta.textContent = timeRange + " · 可以完成、顺延或移入待排池";
+        title.textContent = task.title;
+        sub.textContent = tags;
+        card.classList.add("soon");
+      }
+      setFocusButtonsEnabled(true);
+    }
+
+    function renderEnergyFilter() {
+      var cur = (state.settings && state.settings.energyFilter) || "all";
+      $all("#energy-filter [data-energy]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-energy") === cur);
+      });
+    }
+
+    function renderBalanceNote() {
+      var host = $("#balance-note");
+      if (!host) return;
+      var mode = todayMode();
+      var tasks = todayTasks();
+      var coreOpen = tasks.filter(function (t) { return t.kind !== "crossover" && !t.done; });
+      var crossOpen = tasks.filter(function (t) { return t.kind === "crossover" && !t.done; });
+      var msg = "";
+      if (mode === "A" && crossOpen.length) {
+        msg = "今天是有课日，主线时间更紧。已排入 " + crossOpen.length + " 项跨界拓展，请优先完成数据分析与英语，加餐尽量放在空闲空档。";
+      } else if (coreOpen.length && crossOpen.length) {
+        msg = "还有 " + coreOpen.length + " 项核心主线未完成，同时排了 " + crossOpen.length + " 项跨界拓展。建议先完成数据分析与英语，再做 CAD / 3D 或其他加餐。";
+      }
+      host.innerHTML = msg ? '<div class="balance-note">' + escapeHtml(msg) + "</div>" : "";
+    }
+
     function renderModes() {
       var rec = SP.recommendMode(today());
       var cur = todayMode();
@@ -1621,7 +1993,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         var s = SP.shanghaiDateTimeMs(today(), t.start);
         var e = SP.shanghaiDateTimeMs(today(), t.end);
         if (!t.done && now >= s && now < e) live = " live";
-        return '<article class="task kind-' + escapeHtml(t.kind || "core") + (t.done ? " done" : "") + selected + live + '" data-id="' + escapeHtml(t.id) + '">' +
+        var energyFilter = (state.settings && state.settings.energyFilter) || "all";
+        var hidden = (energyFilter === "high" || energyFilter === "low") && (t.energy || "high") !== energyFilter ? " energy-hidden" : "";
+        return '<article class="task kind-' + escapeHtml(t.kind || "core") + (t.done ? " done" : "") + selected + live + hidden + '" data-id="' + escapeHtml(t.id) + '">' +
           '<button type="button" class="check" data-act="toggle-done" data-id="' + escapeHtml(t.id) + '" aria-label="标记完成">✓</button>' +
           '<div class="task-main" data-act="select-task" data-id="' + escapeHtml(t.id) + '">' +
             '<div class="task-time">' + escapeHtml(t.start) + " – " + escapeHtml(t.end) + " · " + SP.durationOf(t) + " 分钟</div>" +
@@ -1629,6 +2003,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
             '<div class="task-tags">' +
               '<span class="tag ' + escapeHtml(t.module) + '">' + escapeHtml(SP.moduleLabel(t.module)) + "</span>" +
               '<span class="tag ' + (t.kind === "crossover" ? "crossover" : "general") + '">' + (t.kind === "crossover" ? "跨界拓展" : "核心主线") + "</span>" +
+              '<span class="tag energy-' + (t.energy === "low" ? "low" : "high") + '">' + escapeHtml(SP.energyLabel(t.energy)) + "</span>" +
             "</div>" +
           "</div>" +
           '<div class="task-actions">' +
@@ -1639,8 +2014,23 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
             '<button type="button" class="icon-btn sm" data-act="edit-task" data-id="' + escapeHtml(t.id) + '" title="编辑">✎</button>' +
           "</div></article>";
       }).join("");
+      var energyFilter = (state.settings && state.settings.energyFilter) || "all";
+      if (energyFilter !== "all") {
+        var visible = tasks.filter(function (t) { return (t.energy || "high") === energyFilter; });
+        var hiddenN = tasks.length - visible.length;
+        if (hiddenN > 0) {
+          list.innerHTML += '<div class="hint" style="margin-top:6px">已按「' + escapeHtml(SP.energyLabel(energyFilter)) + "」筛选，另有 " + hiddenN + " 条任务被暂时隐藏。</div>";
+        } else if (!tasks.length) {
+          /* keep empty */
+        } else if (!visible.length) {
+          list.innerHTML = '<div class="empty">今天没有「' + escapeHtml(SP.energyLabel(energyFilter)) + "」任务。可切换到「全部」查看，或给任务改精力档位。</div>";
+        }
+      }
       renderReviewBanner();
       renderPomoMeta();
+      renderFocusCard();
+      renderEnergyFilter();
+      renderBalanceNote();
     }
 
     function renderReviewBanner() {
@@ -1708,7 +2098,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       if (!list.length) { box.innerHTML = '<div class="empty">待排池是空的。</div>'; return; }
       box.innerHTML = list.map(function (t) {
         return '<div class="pending-item"><b>' + escapeHtml(t.title) + "</b>" +
-          '<div class="hint">' + escapeHtml(SP.moduleLabel(t.module)) + " · " + (t.duration || 45) + " 分钟</div>" +
+          '<div class="hint">' + escapeHtml(SP.moduleLabel(t.module)) + " · " + (t.kind === "crossover" ? "跨界拓展" : "核心主线") + " · " + escapeHtml(SP.energyLabel(t.energy)) + " · " + (t.duration || 45) + " 分钟</div>" +
           '<div class="row-actions" style="margin-top:8px">' +
           '<button type="button" class="btn sm primary" data-act="pending-add" data-id="' + escapeHtml(t.id) + '">加入今日空闲</button>' +
           '<button type="button" class="btn sm danger" data-act="pending-del" data-id="' + escapeHtml(t.id) + '">删除</button>' +
@@ -1723,7 +2113,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       box.innerHTML = list.map(function (t) {
         return '<div class="pool-item crossover"><div><b>' + escapeHtml(t.title) + "</b>" +
           (t.note ? '<div class="hint">' + escapeHtml(t.note) + "</div>" : "") +
-          '<div class="hint">跨界拓展 · 请安排在弹性时段</div></div>' +
+          '<div class="task-tags" style="margin-top:6px"><span class="tag x-cad">' + escapeHtml(t.tag || "其他拓展") + "</span>" +
+          '<span class="tag energy-' + (t.energy === "high" ? "high" : "low") + '">' + escapeHtml(SP.energyLabel(t.energy || "low")) + "</span></div>" +
+          '<div class="hint">跨界拓展 · 一键排入当天空闲时段</div></div>' +
           '<div class="row-actions">' +
           '<button type="button" class="btn sm warn" data-act="crossover-add" data-id="' + escapeHtml(t.id) + '">加入今日</button>' +
           '<button type="button" class="btn sm danger" data-act="crossover-del" data-id="' + escapeHtml(t.id) + '">删除</button>' +
@@ -1801,6 +2193,9 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       renderHeader();
       renderModes();
       renderTasks();
+      renderFocusCard();
+      renderEnergyFilter();
+      renderBalanceNote();
       renderReviewList();
       renderEnglish();
       renderPending();
@@ -1896,6 +2291,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         title: t.title,
         module: t.module,
         kind: t.kind,
+        energy: t.energy || SP.inferEnergy(t),
         duration: SP.durationOf(t) || 45,
         source: "parked"
       });
@@ -1920,6 +2316,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         end: slot.end,
         module: item.module || SP.detectModule(item.title),
         kind: kind || item.kind || SP.detectKind(item.title, item.module),
+        energy: item.energy,
         source: item.source || "manual"
       });
       todayTasks().push(task);
@@ -1932,22 +2329,30 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       var i = findTaskIndex(id);
       var j = i + dir;
       if (i < 0 || j < 0 || j >= list.length) return;
-      var tmp = list[i];
-      list[i] = list[j];
-      list[j] = tmp;
-      var aStart = SP.timeToMinutes(list[i].start);
-      var aDur = SP.durationOf(list[i]);
-      var bStart = SP.timeToMinutes(list[j].start);
-      var bDur = SP.durationOf(list[j]);
-      if (!isNaN(aStart) && !isNaN(bStart) && aDur && bDur) {
-        var ia = list[i], ib = list[j];
-        var sa = SP.timeToMinutes(ia.start), ea = SP.timeToMinutes(ia.end);
-        var sb = SP.timeToMinutes(ib.start), eb = SP.timeToMinutes(ib.end);
-        ia.start = SP.minutesToTime(sb);
-        ia.end = SP.minutesToTime(sb + (ea - sa));
-        ib.start = SP.minutesToTime(sa);
-        ib.end = SP.minutesToTime(sa + (eb - sb));
+      var taskA = list[i];
+      var taskB = list[j];
+      var sa = SP.timeToMinutes(taskA.start), ea = SP.timeToMinutes(taskA.end);
+      var sb = SP.timeToMinutes(taskB.start), eb = SP.timeToMinutes(taskB.end);
+      if (isNaN(sa) || isNaN(ea) || isNaN(sb) || isNaN(eb)) return;
+      var newA = { start: SP.minutesToTime(sb), end: SP.minutesToTime(sb + (ea - sa)) };
+      var newB = { start: SP.minutesToTime(sa), end: SP.minutesToTime(sa + (eb - sb)) };
+      var preview = list.map(function (t) {
+        if (t.id === taskA.id) return { id: t.id, start: newA.start, end: newA.end };
+        if (t.id === taskB.id) return { id: t.id, start: newB.start, end: newB.end };
+        return t;
+      });
+      if (SP.overlappingTasks(newA, preview, taskA.id).length || SP.overlappingTasks(newB, preview, taskB.id).length) {
+        toast("交换后会与其他任务时间重叠，已取消上移 / 下移");
+        return;
       }
+      list[i] = taskB;
+      list[j] = taskA;
+      taskA.start = newA.start;
+      taskA.end = newA.end;
+      taskA.duration = SP.durationOf(taskA);
+      taskB.start = newB.start;
+      taskB.end = newB.end;
+      taskB.duration = SP.durationOf(taskB);
       sortToday();
       save();
       renderAll();
@@ -1959,6 +2364,81 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       }).join("");
     }
 
+    function energyOptions(selected) {
+      var cur = selected === "low" ? "low" : "high";
+      return '<option value="high"' + (cur === "high" ? " selected" : "") + ">高精力</option>" +
+        '<option value="low"' + (cur === "low" ? " selected" : "") + ">低精力</option>";
+    }
+
+    function crossoverTagOptions(selected) {
+      return SP.CROSSOVER_TAGS.map(function (t) {
+        return '<option value="' + t + '"' + (t === selected ? " selected" : "") + ">" + t + "</option>";
+      }).join("");
+    }
+
+    function overlapSummary(clashes) {
+      return (clashes || []).map(function (t) {
+        return "「" + (t.title || "未命名任务") + "」" + (t.start && t.end ? "（" + t.start + "–" + t.end + "）" : "");
+      }).join("、");
+    }
+
+    function shanghaiNowMin() {
+      var parts = SP.shanghaiParts();
+      return parts.hour * 60 + parts.minute;
+    }
+
+    function slotForSpec(spec, excludeId) {
+      var duration = SP.durationOf(spec) || (spec && spec.duration) || 45;
+      var others = todayTasks().filter(function (t) { return !excludeId || t.id !== excludeId; });
+      var prefer = SP.timeToMinutes(spec && spec.start);
+      return SP.suggestFreeSlot(others, duration, {
+        dayStart: state.settings.dayStart,
+        dayEnd: state.settings.dayEnd,
+        preferMin: isNaN(prefer) ? shanghaiNowMin() : prefer,
+        nowMin: shanghaiNowMin()
+      });
+    }
+
+    async function resolveTimeConflict(spec, clashes, excludeId) {
+      var summary = overlapSummary(clashes);
+      var when = (spec.start || "") + "–" + (spec.end || "");
+      var slot = slotForSpec(spec, excludeId);
+      var slotHint = slot ? ("检测到可排入 " + slot.start + "–" + slot.end + "。") : "今天已经找不到足够长的空闲空档，选「移入待排池」可稍后安排。";
+      var res = await openDialog({
+        title: "时段与其他任务重叠",
+        html: "<p>「" + escapeHtml(spec.title || "该任务") + "」计划在 " + escapeHtml(when) + "，与 " + escapeHtml(summary) + " 时间重叠。</p><p class=\"hint\">" + escapeHtml(slotHint) + "</p>",
+        actions: [
+          { id: "cancel", label: "取消" },
+          { id: "park", label: "移入待排池" },
+          { id: "slot", label: "自动顺延到当天空闲空档", primary: true }
+        ]
+      });
+      return res.id || "cancel";
+    }
+
+    function applySpecToTask(task, v) {
+      task.title = v.title;
+      task.start = v.start;
+      task.end = v.end;
+      task.module = v.module;
+      task.kind = v.kind;
+      task.energy = v.energy || SP.normalizeEnergy(v.energy, v);
+      task.duration = SP.durationOf(task);
+      return task;
+    }
+
+    function pushPendingFromSpec(spec) {
+      state.pendingPool.push({
+        id: SP.uid("p"),
+        title: spec.title,
+        module: spec.module,
+        kind: spec.kind,
+        energy: spec.energy || SP.inferEnergy(spec),
+        duration: SP.durationOf(spec) || spec.duration || 45,
+        source: "conflict"
+      });
+    }
+
     async function editOrAddTask(existing) {
       var res = await openDialog({
         title: existing ? "编辑任务" : "添加任务",
@@ -1966,14 +2446,16 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
           '<div class="field"><label>结束</label><input type="time" id="f-end" value="' + escapeHtml(existing && existing.end ? existing.end : "20:00") + '"></div></div>' +
           '<div class="field"><label>任务名称</label><input type="text" id="f-title" value="' + escapeHtml(existing ? existing.title : "") + '" placeholder="例如：练习 3 道 SQL 窗口函数题"></div>' +
           '<div class="field-row"><div class="field"><label>模块</label><select id="f-module">' + moduleOptions(existing ? existing.module : "mysql") + "</select></div>" +
-          '<div class="field"><label>类型</label><select id="f-kind"><option value="core"' + (existing && existing.kind === "crossover" ? "" : " selected") + '>核心主线</option><option value="crossover"' + (existing && existing.kind === "crossover" ? " selected" : "") + ">跨界拓展</option></select></div></div>",
+          '<div class="field"><label>类型</label><select id="f-kind"><option value="core"' + (existing && existing.kind === "crossover" ? "" : " selected") + '>核心主线</option><option value="crossover"' + (existing && existing.kind === "crossover" ? " selected" : "") + ">跨界拓展</option></select></div></div>" +
+          '<div class="field"><label>精力档位</label><select id="f-energy">' + energyOptions(existing ? existing.energy : "high") + "</select></div>",
         collect: function (dlg) {
           var title = dlg.querySelector("#f-title").value.replace(/^\s+|\s+$/g, "");
           var start = dlg.querySelector("#f-start").value;
           var end = dlg.querySelector("#f-end").value;
           if (!title) throw new Error("请填写任务名称");
-          if (SP.timeToMinutes(end) <= SP.timeToMinutes(start)) throw new Error("结束时间需晚于开始时间");
-          return { title: title, start: start, end: end, module: dlg.querySelector("#f-module").value, kind: dlg.querySelector("#f-kind").value };
+          var vr = SP.validateTimeRange(start, end);
+          if (!vr.ok) throw new Error(vr.error);
+          return { title: title, start: start, end: end, module: dlg.querySelector("#f-module").value, kind: dlg.querySelector("#f-kind").value, energy: dlg.querySelector("#f-energy").value };
         },
         actions: [{ id: "cancel", label: "取消" }, { id: "ok", label: existing ? "保存" : "添加", primary: true }].concat(existing ? [{ id: "delete", label: "删除", danger: true }] : [])
       });
@@ -1985,20 +2467,32 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       }
       if (res.id !== "ok") return;
       var v = res.values;
-      if (existing) {
-        existing.title = v.title;
-        existing.start = v.start;
-        existing.end = v.end;
-        existing.module = v.module;
-        existing.kind = v.kind;
-        existing.duration = SP.durationOf(existing);
-      } else {
-        todayTasks().push(SP.makeTask(v));
+      var clashes = SP.overlappingTasks(v, todayTasks(), existing ? existing.id : null);
+      if (clashes.length) {
+        var choice = await resolveTimeConflict(v, clashes, existing ? existing.id : null);
+        if (choice === "cancel") return;
+        if (choice === "park") {
+          if (existing) parkTask(existing.id, true);
+          else pushPendingFromSpec(v);
+          save(); renderAll(); toast("已移入待排池"); return;
+        }
+        if (choice === "slot") {
+          var slot = slotForSpec(v, existing ? existing.id : null);
+          if (!slot) {
+            if (existing) parkTask(existing.id, true);
+            else pushPendingFromSpec(v);
+            save(); renderAll(); toast("今日空闲不足，已移入待排池"); return;
+          }
+          v.start = slot.start;
+          v.end = slot.end;
+        }
       }
+      if (existing) applySpecToTask(existing, v);
+      else todayTasks().push(SP.makeTask(v));
       sortToday();
       save();
       renderAll();
-      toast(existing ? "已保存任务" : "已添加任务");
+      toast(existing ? ("已保存任务（" + v.start + "–" + v.end + "）") : ("已添加任务（" + v.start + "–" + v.end + "）"));
     }
 
     async function batchImport() {
@@ -2015,12 +2509,55 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         actions: [{ id: "cancel", label: "取消" }, { id: "ok", label: "导入", primary: true }]
       });
       if (res.id !== "ok") return;
-      res.values.tasks.forEach(function (t) { todayTasks().push(SP.makeTask(t)); });
+      var incoming = res.values.tasks.slice();
+      var accepted = [];
+      var overlapped = [];
+      incoming.forEach(function (t) {
+        var pool = todayTasks().concat(accepted);
+        if (SP.overlappingTasks(t, pool).length) overlapped.push(t);
+        else accepted.push(t);
+      });
+      var choice = "keep";
+      if (overlapped.length) {
+        var res2 = await openDialog({
+          title: "导入时发现时间重叠",
+          html: "<p>有 " + overlapped.length + " 条与已有或刚导入的任务时间重叠：「" +
+            escapeHtml(overlapped.map(function (t) { return t.title; }).join("、")) +
+            "」。</p><p class=\"hint\">不重叠的 " + accepted.length + " 条会先写入今日日程。重叠项可选自动顺延到当天空闲空档，或移入待排池。</p>",
+          actions: [
+            { id: "cancel", label: "取消全部导入" },
+            { id: "park", label: "重叠项移入待排池" },
+            { id: "slot", label: "重叠项自动顺延到空闲空档", primary: true }
+          ]
+        });
+        choice = res2.id || "cancel";
+        if (choice === "cancel") return;
+      }
+      accepted.forEach(function (t) { todayTasks().push(SP.makeTask(t)); });
+      var slotted = 0, parked = 0;
+      if (choice === "slot" || choice === "park") {
+        overlapped.forEach(function (t) {
+          if (choice === "slot") {
+            var slot = slotForSpec(t, null);
+            if (slot) {
+              t.start = slot.start;
+              t.end = slot.end;
+              todayTasks().push(SP.makeTask(t));
+              slotted++;
+              return;
+            }
+          }
+          pushPendingFromSpec(t);
+          parked++;
+        });
+      }
       sortToday();
       save();
       renderAll();
       var errN = res.values.errors.length;
-      toast("已导入 " + res.values.tasks.length + " 条" + (errN ? "，" + errN + " 行无法解析" : ""));
+      var extra = slotted ? "，重叠并顺延 " + slotted + " 条" : "";
+      if (parked) extra += "，" + parked + " 条进入待排池";
+      toast("已导入 " + (accepted.length + slotted) + " 条" + extra + (errN ? "，" + errN + " 行无法解析" : ""));
     }
 
     async function sliceDialog() {
@@ -2048,7 +2585,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         todayTasks().push(SP.makeTask({ title: t.title, start: t.start, end: t.end, module: module, kind: kind, source: "slice", sliceOf: res.values.title }));
       });
       placed.leftover.forEach(function (t) {
-        state.pendingPool.push({ id: SP.uid("p"), title: t.title, module: module, kind: kind, duration: t.duration, source: "slice" });
+        state.pendingPool.push({ id: SP.uid("p"), title: t.title, module: module, kind: kind, energy: SP.inferEnergy({ title: res.values.title, module: module, kind: kind }), duration: t.duration, source: "slice" });
       });
       sortToday();
       save();
@@ -2089,23 +2626,48 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       return null;
     }
 
-    async function copyAi() {
-      var task = selectedOrNextTask();
-      var prompt = SP.buildAiPrompt(task || { title: "今日自主学习", module: "general" });
+    function buildTodayAiPrompt(task) {
+      var mode = SP.MODE_META[todayMode()] || {};
+      var lines = todayTasks().map(function (t) {
+        return (t.start || "?") + "–" + (t.end || "?") + " " + (t.done ? "[已完成] " : "") + (t.title || "") +
+          "（" + SP.moduleLabel(t.module) + " · " + (t.kind === "crossover" ? "跨界拓展" : "核心主线") + " · " + SP.energyLabel(t.energy) + "）";
+      });
+      var head = "今天是 " + today() + "，日程模式：" + (mode.name || "") + " · " + (mode.short || "") + "。\n今日日程：\n" +
+        (lines.length ? lines.join("\n") : "（尚未安排）") + "\n\n请先根据当前 / 下一个任务给出具体练习或推进建议，也兼顾今天整体节奏。\n\n";
+      return head + SP.buildAiPrompt(task || { title: "今日自主学习", module: "general" });
+    }
+
+    async function copyAi(opts) {
+      opts = opts || {};
+      var task = opts.useFocus ? ((currentOrNextFocusTask().task) || selectedOrNextTask()) : selectedOrNextTask();
+      var prompt = opts.useFocus ? buildTodayAiPrompt(task) : SP.buildAiPrompt(task || { title: "今日自主学习", module: "general" });
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(prompt);
         } else {
           throw new Error("no clipboard");
         }
-        toast("已复制 AI 助教指令，可直接粘贴到对话里");
+        toast(opts.useFocus ? "已复制本日 AI 助教提示词，可直接粘贴到对话里" : "已复制 AI 助教指令，可直接粘贴到对话里");
       } catch (e) {
         await openDialog({
-          title: "复制 AI 助教指令",
+          title: opts.useFocus ? "复制本日 AI 助教提示词" : "复制 AI 助教指令",
           html: '<p class="hint">无法自动写入剪贴板时，请手动全选复制：</p><textarea id="f-ai" style="min-height:220px">' + escapeHtml(prompt) + "</textarea>",
           actions: [{ id: "ok", label: "关闭", primary: true }]
         });
       }
+    }
+
+    function startPomoForFocus() {
+      var task = currentOrNextFocusTask().task;
+      if (task) {
+        state.selectedTaskId = task.id;
+        if (!pomo.running) {
+          pomo.taskId = null;
+          resetPomo();
+        }
+        save();
+      }
+      startPomo();
     }
 
     function checkin() {
@@ -2412,30 +2974,63 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
       var res = await openDialog({
         title: "新增跨界拓展任务",
         html: '<div class="field"><label>名称</label><input type="text" id="f-title" placeholder="例如：Blender 简单杯子建模"></div>' +
-          '<div class="field"><label>备注（可选）</label><input type="text" id="f-note" placeholder="练习目标或软件"></div>',
+          '<div class="field"><label>备注（可选）</label><input type="text" id="f-note" placeholder="练习目标或软件"></div>' +
+          '<div class="field-row"><div class="field"><label>标签</label><select id="f-tag">' + crossoverTagOptions("CAD/3D") + "</select></div>" +
+          '<div class="field"><label>精力档位</label><select id="f-energy">' + energyOptions("low") + "</select></div></div>",
         collect: function (dlg) {
           var title = dlg.querySelector("#f-title").value.replace(/^\s+|\s+$/g, "");
           if (!title) throw new Error("请填写名称");
-          return { title: title, note: dlg.querySelector("#f-note").value.replace(/^\s+|\s+$/g, "") };
+          return {
+            title: title,
+            note: dlg.querySelector("#f-note").value.replace(/^\s+|\s+$/g, ""),
+            tag: dlg.querySelector("#f-tag").value,
+            energy: dlg.querySelector("#f-energy").value
+          };
         },
         actions: [{ id: "cancel", label: "取消" }, { id: "ok", label: "添加", primary: true }]
       });
       if (res.id !== "ok") return;
-      state.crossoverPool.push({ id: SP.uid("x"), title: res.values.title, note: res.values.note });
+      state.crossoverPool.push(SP.normalizeCrossoverItem({
+        id: SP.uid("x"),
+        title: res.values.title,
+        note: res.values.note,
+        tag: res.values.tag,
+        energy: res.values.energy
+      }));
       save();
       renderAll();
       toast("已加入跨界拓展池");
     }
 
-    function addCrossoverToToday(id) {
+    async function maybeConfirmCrossoverAdd() {
+      var mode = todayMode();
+      var coreOpen = todayTasks().filter(function (t) { return t.kind !== "crossover" && !t.done; });
+      if (mode !== "A" && !coreOpen.length) return true;
+      var reason = mode === "A"
+        ? "今天是【工作日有课日】，主线时间更紧。"
+        : ("今天还有 " + coreOpen.length + " 项核心主线未完成。");
+      var res = await openDialog({
+        title: "排入加餐前的提醒",
+        html: "<p>" + escapeHtml(reason) + "可以把这项跨界 / 自由拓展排进当天空闲时段，但请尽量不要挤占数据分析与英语。</p>",
+        actions: [{ id: "cancel", label: "先不排" }, { id: "ok", label: "仍然排入空闲时段", primary: true }]
+      });
+      return res.id === "ok";
+    }
+
+    async function addCrossoverToToday(id) {
       var item = (state.crossoverPool || []).filter(function (x) { return x.id === id; })[0];
       if (!item) return;
-      var task = insertIntoFreeSlot({ title: item.title, module: "cad", kind: "crossover", source: "crossover", duration: 60 }, 60, "crossover");
+      if (!(await maybeConfirmCrossoverAdd())) return;
+      var tag = SP.normalizeCrossoverTag(item.tag, item.title);
+      var module = tag === "CAD/3D" ? "cad" : (SP.detectModule(item.title) === "cad" ? "cad" : "general");
+      var spec = { title: item.title, module: module, kind: "crossover", energy: item.energy || "low", source: "crossover", duration: 60 };
+      var task = insertIntoFreeSlot(spec, 60, "crossover");
       if (!task) {
-        state.pendingPool.push({ id: SP.uid("p"), title: item.title, module: "cad", kind: "crossover", duration: 60, source: "crossover" });
+        pushPendingFromSpec(spec);
         save(); renderAll(); toast("今日空闲不足，已放入待排池"); return;
       }
-      save(); renderAll(); toast("已加入今日 " + task.start + "–" + task.end + "（跨界拓展）");
+      save(); renderAll();
+      toast("已加入今日 " + task.start + "–" + task.end + "（跨界拓展 · " + tag + "）");
     }
 
     function addPendingToToday(id) {
@@ -2477,6 +3072,28 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
         case "slice-task": sliceDialog(); break;
         case "fill-week": fillWeek(); break;
         case "copy-ai": copyAi(); break;
+        case "focus-pomo": startPomoForFocus(); break;
+        case "focus-done":
+          (function () {
+            var ft = currentOrNextFocusTask().task;
+            if (ft) toggleDone(ft.id);
+            else toast("现在没有可完成的聚焦任务");
+          })();
+          break;
+        case "focus-defer":
+          (function () {
+            var ft = currentOrNextFocusTask().task;
+            if (ft) deferTask(ft.id);
+            else toast("现在没有可顺延的聚焦任务");
+          })();
+          break;
+        case "focus-ai": copyAi({ useFocus: true }); break;
+        case "filter-energy":
+          state.settings.energyFilter = el.getAttribute("data-energy") || "all";
+          save();
+          renderTasks();
+          renderEnergyFilter();
+          break;
         case "open-help": openHelp(); break;
         case "checkin": checkin(); break;
         case "export-ics-today": exportICS("today"); break;
@@ -2609,6 +3226,7 @@ details.help summary { min-height: 36px; cursor: pointer; font-weight: 650; }
             renderAll();
           } else {
             renderCountdown();
+            renderFocusCard();
             tickPomo();
             maybeNotify();
           }
